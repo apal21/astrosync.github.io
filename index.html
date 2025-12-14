@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AstroSync | Unit Test Your Fate</title>
+    <meta name="description" content="The first astrology engine backed by data, not faith. Unit test your past events to calibrate your future predictions.">
+    <style>
+        /* --- VARIABLES & RESET --- */
+        :root {
+            --bg-deep: #050505;
+            --bg-surface: #0f1115;
+            --primary: #10b981; /* Emerald */
+            --primary-glow: rgba(16, 185, 129, 0.4);
+            --accent: #8b5cf6; /* Purple */
+            --accent-glow: rgba(139, 92, 246, 0.4);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: var(--font-display);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+
+        /* --- TYPOGRAPHY --- */
+        .text-gradient {
+            background: linear-gradient(135deg, #fff 30%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .text-mono { font-family: var(--font-mono); }
+        .text-accent { color: var(--accent); }
+        .text-primary { color: var(--primary); }
+
+        /* --- LAYOUT UTILS --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        .section { padding: 100px 0; position: relative; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px var(--primary-glow); }
+            50% { box-shadow: 0 0 40px var(--primary-glow); }
+        }
+        @keyframes modal-in {
+            from { opacity: 0; transform: translate(-50%, -40%); }
+            to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+
+        /* --- BACKGROUND CANVAS --- */
+        #constellation-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; opacity: 0.4;
+        }
+
+        /* --- COMPONENTS --- */
+        .btn {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 16px 32px; border-radius: 100px;
+            font-weight: 700; font-size: 1rem; transition: 0.3s;
+            cursor: pointer; border: none;
+        }
+        .btn-primary {
+            background: var(--primary); color: #000;
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 40px var(--primary-glow); }
+        
+        .btn-outline {
+            border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #fff;
+        }
+        .btn-outline:hover { border-color: #fff; background: rgba(255,255,255,0.05); }
+
+        .tag {
+            display: inline-block; padding: 6px 12px; border-radius: 50px;
+            font-size: 0.75rem; font-family: var(--font-mono);
+            border: 1px solid rgba(139, 92, 246, 0.3); color: var(--accent);
+            background: rgba(139, 92, 246, 0.1); margin-bottom: 20px;
+        }
+
+        /* --- HERO SECTION --- */
+        .hero {
+            min-height: 90vh;
+            display: flex; align-items: center; justify-content: center;
+            text-align: center; position: relative;
+        }
+        .hero-content h1 {
+            font-size: 4.5rem; line-height: 1.1; letter-spacing: -2px; margin-bottom: 24px;
+            font-weight: 800;
+        }
+        .hero-content p {
+            font-size: 1.25rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 40px;
+        }
+        .stat-pill {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(255,255,255,0.05); padding: 8px 16px; border-radius: 50px;
+            border: 1px solid rgba(255,255,255,0.1); margin-top: 40px;
+            font-size: 0.85rem; color: var(--text-muted);
+        }
+        .dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; box-shadow: 0 0 10px var(--primary); }
+
+        /* --- FEATURES --- */
+        .feature-card {
+            background: var(--bg-surface); padding: 40px; border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.05); transition: 0.3s;
+        }
+        .feature-card:hover { border-color: rgba(139, 92, 246, 0.3); transform: translateY(-5px); }
+        .icon-box {
+            width: 60px; height: 60px; background: rgba(255,255,255,0.03);
+            border-radius: 16px; display: grid; place-items: center;
+            font-size: 1.5rem; margin-bottom: 24px; border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* --- UI PREVIEW MOCKUP --- */
+        .app-mockup {
+            background: #000; border: 1px solid #333; border-radius: 30px;
+            padding: 10px; position: relative; max-width: 350px; margin: 0 auto;
+            box-shadow: 0 50px 100px -20px rgba(0,0,0,0.8);
+            transform: rotate(-5deg); animation: float 6s ease-in-out infinite;
+        }
+        .screen {
+            background: #09090b; border-radius: 24px; overflow: hidden; height: 600px;
+            border: 1px solid #27272a; position: relative;
+        }
+        /* Mini UI elements for mockup */
+        .mock-card {
+            background: #18181b; padding: 15px; border-radius: 12px; margin: 15px;
+            border-left: 3px solid var(--primary);
+        }
+        .mock-line { height: 8px; background: #27272a; border-radius: 4px; margin-bottom: 8px; }
+        .mock-line.w-50 { width: 50%; }
+
+        /* --- HOW IT WORKS (Timeline) --- */
+        .step {
+            display: flex; gap: 30px; margin-bottom: 60px; opacity: 0.5; transition: 0.3s;
+        }
+        .step:hover { opacity: 1; }
+        .step-num {
+            font-family: var(--font-mono); font-size: 3rem; color: rgba(255,255,255,0.1); font-weight: 800;
+            line-height: 1;
+        }
+        .step-content h3 { font-size: 1.5rem; margin-bottom: 10px; }
+
+        /* --- FOOTER --- */
+        footer {
+            border-top: 1px solid rgba(255,255,255,0.05); padding: 80px 0; text-align: center;
+            color: var(--text-muted);
+        }
+
+        /* --- MODAL --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(10px);
+            z-index: 1000; display: none; opacity: 0; transition: opacity 0.3s;
+        }
+        .modal-overlay.active { display: block; opacity: 1; }
+        
+        .manifesto-modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 90%; max-width: 600px;
+            background: #18181b; border: 1px solid #333; border-radius: 24px;
+            padding: 40px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            z-index: 1001; display: none;
+        }
+        .modal-overlay.active .manifesto-modal { display: block; animation: modal-in 0.4s ease forwards; }
+
+        .manifesto-point { margin-bottom: 24px; display: flex; gap: 20px; }
+        .m-num { font-family: var(--font-mono); color: var(--primary); font-size: 1.2rem; font-weight: bold; }
+        .m-content h4 { font-size: 1.2rem; margin-bottom: 5px; color: #fff; }
+        .m-content p { color: var(--text-muted); font-size: 0.95rem; }
+        .close-modal {
+            position: absolute; top: 20px; right: 20px;
+            background: none; border: none; color: #666; font-size: 1.5rem; cursor: pointer;
+        }
+        .close-modal:hover { color: #fff; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-content h1 { font-size: 3rem; }
+            .grid-2 { grid-template-columns: 1fr; text-align: center; }
+            .app-mockup { margin-top: 60px; transform: rotate(0); }
+            .manifesto-modal { padding: 30px 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="constellation-canvas"></canvas>
+
+    <!-- NAV -->
+    <nav style="padding: 20px 0; position: fixed; width: 100%; top: 0; z-index: 100; backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,0.05);">
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-weight: 800; font-size: 1.2rem; letter-spacing: -1px; display: flex; align-items: center; gap: 10px;">
+                <div style="width: 24px; height: 24px; background: var(--primary); border-radius: 50%;"></div>
+                AstroSync
+            </div>
+            <button class="btn btn-outline" style="padding: 8px 20px; font-size: 0.9rem;">Join Beta</button>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <header class="section hero">
+        <div class="container hero-content">
+            <span class="tag">v1.0 Public Beta</span>
+            <h1>
+                Stop Guessing.<br>
+                <span class="text-gradient">Unit Test Your Fate.</span>
+            </h1>
+            <p>
+                The first predictive engine that reverse-engineers your past to calibrate your future. No magic. Just pattern matching.
+            </p>
+            <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">
+                <button class="btn btn-primary">Initialize Engine</button>
+                <button class="btn btn-outline" onclick="openManifesto()">Read the Manifesto</button>
+            </div>
+            
+            <div class="stat-pill">
+                <span class="dot"></span>
+                <span class="text-mono">12,402 predictions validated today</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- PROBLEM / SOLUTION -->
+    <section class="section">
+        <div class="container grid-2">
+            <div>
+                <h2 style="font-size: 3rem; line-height: 1.1; margin-bottom: 24px;">Astrology has a<br> <span class="text-accent">Data Problem.</span></h2>
+                <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 30px;">
+                    Traditional apps run the same rigid code for everyone. If the book says "Mars = Anger," they predict anger. But for 40% of people, Mars means energy.
+                </p>
+                <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 30px;">
+                    This rigid logic is why most predictions fail. It's not the planets; it's the algorithm.
+                </p>
+                <ul class="text-mono" style="color: var(--text-muted); font-size: 0.9rem;">
+                    <li style="margin-bottom: 10px;">❌ Generic horoscope blobs</li>
+                    <li style="margin-bottom: 10px;">❌ Fear-mongering ("Doshas")</li>
+                    <li style="margin-bottom: 10px;">❌ Zero feedback loop</li>
+                </ul>
+            </div>
+            <div class="app-mockup">
+                <div class="screen">
+                    <div style="padding: 20px; text-align: center; border-bottom: 1px solid #333;">
+                        <div class="text-mono" style="font-size: 0.8rem; color: var(--primary);">SYNC RATE: 86%</div>
+                    </div>
+                    <div style="padding: 20px;">
+                        <div class="text-mono" style="color: #666; font-size: 0.7rem; margin-bottom: 10px;">TODAY'S LOG</div>
+                        
+                        <div class="mock-card">
+                            <div style="font-size: 0.8rem; color: var(--primary); font-weight: bold; margin-bottom: 5px;">VALIDATED HIT</div>
+                            <div style="font-weight: bold; margin-bottom: 5px;">Energy Spike</div>
+                            <div class="mock-line w-50"></div>
+                            <div class="text-mono" style="font-size: 0.65rem; color: #666; margin-top: 10px;">CONFIDENCE SCORE INCREASED</div>
+                        </div>
+
+                        <div class="mock-card" style="border-left-color: var(--accent);">
+                            <div style="font-size: 0.8rem; color: var(--accent); font-weight: bold; margin-bottom: 5px;">ACTIVE QUEST</div>
+                            <div style="font-weight: bold; margin-bottom: 5px;">Career Pivot</div>
+                            <div style="height: 4px; background: #333; width: 100%; border-radius: 2px; overflow: hidden;">
+                                <div style="height: 100%; background: var(--accent); width: 35%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section" style="background: rgba(255,255,255,0.02);">
+        <div class="container">
+            <div style="text-align: center; margin-bottom: 80px;">
+                <span class="tag">System Architecture</span>
+                <h2 style="font-size: 2.5rem;">Built for the <span class="text-primary">Logical Mind</span></h2>
+            </div>
+
+            <div class="grid-3">
+                <div class="feature-card">
+                    <div class="icon-box text-accent">↺</div>
+                    <h3>Retro-Validation</h3>
+                    <p style="color: var(--text-muted); margin-top: 15px;">
+                        We don't ask you to believe. We ask you to verify. Our onboarding "Unit Tests" your chart against your last 5 years of life events.
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon-box text-primary">⚡</div>
+                    <h3>Reinforcement Learning</h3>
+                    <p style="color: var(--text-muted); margin-top: 15px;">
+                        The more you use it, the smarter it gets. If we predict X and you report Y, the algorithm rewrites its weights for your specific profile.
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon-box" style="color: #f59e0b;">🎮</div>
+                    <h3>Life as an RPG</h3>
+                    <p style="color: var(--text-muted); margin-top: 15px;">
+                        Forget confusing charts. View your planets as live stats. <br>
+                        <span class="text-mono" style="font-size: 0.8rem; color: #fff;">VIT: 65% | INT: 30% | STR: 88%</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section">
+        <div class="container" style="max-width: 800px;">
+            <div class="step">
+                <div class="step-num">01</div>
+                <div class="step-content">
+                    <h3>Data Ingestion</h3>
+                    <p style="color: var(--text-muted);">
+                        We calculate your planetary ephemeris data using Swiss Ephemeris (high-precision NASA data), not simple lookups.
+                    </p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num">02</div>
+                <div class="step-content">
+                    <h3>Calibration (The Tinder Phase)</h3>
+                    <p style="color: var(--text-muted);">
+                        You swipe Yes/No on past events (e.g., "Did you move in Nov 2023?"). This establishes your baseline Truth Score.
+                    </p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num">03</div>
+                <div class="step-content">
+                    <h3>Live Execution</h3>
+                    <p style="color: var(--text-muted);">
+                        We separate signals into "Daily Weather" (Moon/Mercury) and "Long-term Quests" (Saturn/Jupiter) so you know exactly what to focus on.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="section" style="text-align: center;">
+        <div class="container">
+            <h2 style="font-size: 3rem; margin-bottom: 30px;">Ready to debug your reality?</h2>
+            <button class="btn btn-primary" style="font-size: 1.2rem; padding: 20px 40px;">Initialize Engine</button>
+            <p style="margin-top: 20px; color: var(--text-muted); font-size: 0.9rem;">
+                Limited spots for Beta v1.0
+            </p>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div style="font-weight: 800; font-size: 1.5rem; margin-bottom: 20px;">AstroSync</div>
+            <div style="display: flex; justify-content: center; gap: 30px; margin-bottom: 40px; font-family: var(--font-mono); font-size: 0.9rem;">
+                <a href="#" onclick="openManifesto(); return false;">Manifesto</a>
+                <a href="#">Engineering</a>
+                <a href="#">Login</a>
+            </div>
+            <p class="text-mono" style="font-size: 0.8rem; color: #444;">
+                &copy; 2024 AstroSync Inc. <br>
+                Made with <span style="color: var(--primary);">Data</span>, not Magic.
+            </p>
+        </div>
+    </footer>
+
+    <!-- MANIFESTO MODAL -->
+    <div class="modal-overlay" id="manifesto-modal">
+        <div class="manifesto-modal">
+            <button class="close-modal" onclick="closeManifesto()">×</button>
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h2 style="font-size: 2rem; margin-bottom: 10px;">The AstroSync Protocol</h2>
+                <div class="tag">v1.0</div>
+            </div>
+
+            <div class="manifesto-point">
+                <div class="m-num">01</div>
+                <div class="m-content">
+                    <h4>Deprecate Faith</h4>
+                    <p>Gravity works whether you believe in it or not. A predictive algorithm should be the same. If it requires faith, it's a scam.</p>
+                </div>
+            </div>
+
+            <div class="manifesto-point">
+                <div class="m-num">02</div>
+                <div class="m-content">
+                    <h4>Unit Test Reality</h4>
+                    <p>If a model cannot accurately predict your past, it has no permission to predict your future. We validate backwards to calculate forwards.</p>
+                </div>
+            </div>
+
+            <div class="manifesto-point">
+                <div class="m-num">03</div>
+                <div class="m-content">
+                    <h4>Fate is Refactorable</h4>
+                    <p>There is no "Bad Luck", only unoptimized code. "Doshas" are just technical debt. You don't pray it away; you patch it.</p>
+                </div>
+            </div>
+
+            <div class="manifesto-point">
+                <div class="m-num">04</div>
+                <div class="m-content">
+                    <h4>No Saffron. Just Silicon.</h4>
+                    <p>We are the first generation to strip the religion out of the algorithm. No rituals. Just Results.</p>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 20px;" onclick="closeManifesto()">Accept Protocol</button>
+        </div>
+    </div>
+
+    <!-- BACKGROUND SCRIPT -->
+    <script>
+        // Modal Logic
+        function openManifesto() {
+            document.getElementById('manifesto-modal').classList.add('active');
+        }
+        function closeManifesto() {
+            document.getElementById('manifesto-modal').classList.remove('active');
+        }
+
+        // Close on click outside
+        document.getElementById('manifesto-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeManifesto();
+        });
+
+        // Canvas Logic
+        const canvas = document.getElementById('constellation-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let particles = [];
+        
+        // Resize
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Particle Class
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > width) this.vx *= -1;
+                if (this.y < 0 || this.y > height) this.vy *= -1;
+            }
+            draw() {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Init Particles
+        for (let i = 0; i < 60; i++) particles.push(new Particle());
+
+        // Animation Loop
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // Draw Connections
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist < 150) {
+                        ctx.strokeStyle = `rgba(16, 185, 129, ${0.1 - dist/1500})`; // Emerald tint
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // Update & Draw Particles
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
